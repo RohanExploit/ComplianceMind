@@ -247,6 +247,17 @@ async def get_livekit_token(room: str, identity: str):
     return {"token": token.to_jwt()}
 
 
+@app.get("/")
+async def root():
+    return {
+        "status": "ok",
+        "service": "ComplianceMind API",
+        "version": "2.0.0",
+        "health": "/api/health",
+        "docs": "/docs",
+    }
+
+
 @app.get("/api/health")
 async def health():
     stats = await moss_service.get_index_stats()
