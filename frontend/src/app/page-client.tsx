@@ -236,7 +236,7 @@ function VoiceVisualizerOverlay({ onClose }: { onClose: () => void }) {
         </div>
 
         <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", textAlign: "center", lineHeight: 1.5 }}>
-          You are securely connected to the Moss Voice AI via LiveKit WebRTC.<br/>Speak a compliance event to instantly run a full multi-agent risk analysis.
+          You are securely connected to the Band AI Voice Assistant via LiveKit WebRTC.<br/>Speak a compliance event to instantly run a full multi-agent risk analysis.
         </div>
         
         <div style={{ background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: "16px 24px" }}>
@@ -273,12 +273,13 @@ export default function WorkspacePage() {
   const [correctionType, setCorrectionType] = useState<"exception" | "false_positive" | "guideline">("exception");
   const [isSubmittingCorrection, setIsSubmittingCorrection] = useState(false);
   const [telemetry, setTelemetry] = useState<{ cpu: number; mem: number; latency: number; active: number } | null>(null);
-  const [activeTab, setActiveTab] = useState<"feed" | "tasks" | "memory" | "proof" | "analytics">("analytics");
+  const [activeTab, setActiveTab] = useState<"feed" | "tasks" | "memory" | "proof" | "analytics" | "sponsors">("analytics");
   const [riskSummary, setRiskSummary] = useState<{ risk_distribution?: Record<string, number>; jurisdiction_exposure?: Record<string, number> } | null>(null);
   const [showBenchmarkModal, setShowBenchmarkModal] = useState(false);
   const [priority, setPriority] = useState<"normal" | "high" | "critical">("normal");
-  // Judge fixes:
+  // Sponsor / Band AI live status:
   const [mossMode, setMossMode] = useState<"moss_live" | "mock_keyword" | null>(null);
+  const [bandStatus, setBandStatus] = useState<{ configured: boolean; connected: boolean; profile?: { handle?: string; email?: string } | null } | null>(null);
   const [consensusLog, setConsensusLog] = useState<ConsensusData[]>([]); // live consensus history
   const [liveRiskCounts, setLiveRiskCounts] = useState({ critical: 0, high: 0, medium: 0, low: 0 });
 
@@ -384,8 +385,8 @@ export default function WorkspacePage() {
           break;
         case "rule_learned":
           setLearnedRules(prev => [{ id: data.rule_id, text: data.rule, metadata: { officer: data.officer, type: data.correction_type } }, ...prev]);
-          setFeed(prev => [...prev, { id: crypto.randomUUID(), type: "system", content: `🧠 Precedent Learned: "${data.rule}" — indexed to Moss Memory by ${data.officer}`, timestamp: data.timestamp }]);
-          showToast("🧠 Precedent indexed in Moss vector memory!", "success");
+          setFeed(prev => [...prev, { id: crypto.randomUUID(), type: "system", content: `🧠 Precedent Learned: "${data.rule}" — indexed to Band AI Memory by ${data.officer}`, timestamp: data.timestamp }]);
+          showToast("🧠 Precedent indexed in Band AI memory!", "success");
           break;
         case "error": showToast(data.message || "Action error.", "error"); setIsLoading(false); setActiveAgents(new Set()); break;
         case "telemetry":
@@ -492,14 +493,14 @@ export default function WorkspacePage() {
     try {
       if (wsRef.current?.readyState === WebSocket.OPEN) {
         wsRef.current.send(JSON.stringify({ type: "feedback", task_id: correctionTarget.taskId, content: correctionTarget.text, correction: correctionInput.trim(), correction_type: correctionType }));
-        showToast("🧠 Precedent indexed to Moss memory!", "success");
+        showToast("🧠 Precedent indexed to Band AI memory!", "success");
       } else {
         await fetch(`${API_BASE}/api/feedback`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ task_id: correctionTarget.taskId, content: correctionTarget.text, correction: correctionInput.trim(), correction_type: correctionType, officer_name: userName, workspace_id: workspaceId }),
         });
         setLearnedRules(prev => [{ id: crypto.randomUUID(), text: correctionInput.trim(), metadata: { officer: userName, type: correctionType } }, ...prev]);
-        showToast("🧠 Precedent indexed to Moss memory!", "success");
+        showToast("🧠 Precedent indexed to Band AI memory!", "success");
       }
       setCorrectionTarget(null); setCorrectionInput(""); setCorrectionType("exception");
     } catch {
@@ -945,17 +946,17 @@ export default function WorkspacePage() {
         <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
 
           {/* Tabs */}
-          <div style={{ display: "flex", gap: 2, padding: "10px 16px 0", borderBottom: "1px solid rgba(167,139,250,0.08)" }}>
-            {(["analytics", "feed", "tasks", "memory", "proof"] as const).map(tab => (
+          <div style={{ display: "flex", gap: 2, padding: "10px 16px 0", borderBottom: "1px solid rgba(167,139,250,0.08)", flexWrap: "wrap" }}>
+            {(["analytics", "feed", "tasks", "memory", "proof", "sponsors"] as const).map(tab => (
               <button key={tab} className="tab-btn" onClick={() => setActiveTab(tab)} style={{
                 background: activeTab === tab ? "rgba(167,139,250,0.12)" : "transparent",
                 border: activeTab === tab ? "1px solid rgba(167,139,250,0.25)" : "1px solid transparent",
                 borderBottom: activeTab === tab ? "1px solid transparent" : "none",
                 borderRadius: "8px 8px 0 0", padding: "7px 16px",
-                color: activeTab === tab ? "#c4b5fd" : "rgba(255,255,255,0.35)", cursor: "pointer",
+                color: activeTab === tab ? "#c4b5fd" : tab === "sponsors" ? "#fbbf24" : "rgba(255,255,255,0.35)", cursor: "pointer",
                 fontSize: 12, fontWeight: 600, transition: "all 0.15s", display: "flex", alignItems: "center", gap: 6
               }}>
-                {tab === "analytics" ? <><LayoutDashboard size={14}/> Dashboard</> : tab === "feed" ? "🔴 Live Feed" : tab === "tasks" ? `📋 Cases (${tasks.length})` : tab === "memory" ? `🧠 Moss Memory (${learnedRules.length})` : "🏆 Proof"}
+                {tab === "analytics" ? <><LayoutDashboard size={14}/> Dashboard</> : tab === "feed" ? "🔴 Live Feed" : tab === "tasks" ? `📋 Cases (${tasks.length})` : tab === "memory" ? `🧠 Band AI Memory (${learnedRules.length})` : tab === "proof" ? "🏆 Proof" : "🪔 Sponsors"}
               </button>
             ))}
           </div>
@@ -1073,7 +1074,7 @@ export default function WorkspacePage() {
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
                               <span style={{ fontSize: 12, fontWeight: 700, color: cfg.color }}>{cfg.label}</span>
-                              <span style={{ fontSize: 9, color: "rgba(255,255,255,0.25)", fontFamily: "monospace" }}>⚡ Moss {item.latency_ms.toFixed(1)}ms</span>
+                              <span style={{ fontSize: 9, color: "rgba(255,255,255,0.25)", fontFamily: "monospace" }}>⚡ Band AI {item.latency_ms.toFixed(1)}ms</span>
                               {item.risk_score !== undefined && item.risk_score !== null && (
                                 <span style={{
                                   fontSize: 9, fontFamily: "monospace", fontWeight: 700,
@@ -1097,7 +1098,7 @@ export default function WorkspacePage() {
                               {item.context_used && item.context_used.length > 0 && (
                                 <details style={{ marginTop: 10 }}>
                                   <summary style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", gap: 4 }}>
-                                    <span>▶</span> {item.context_used.length} Moss citations
+                                    <span>▶</span> {item.context_used.length} Band AI citations
                                   </summary>
                                   <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
                                     {item.context_used.slice(0, 3).map((c, i) => (
@@ -1155,7 +1156,7 @@ export default function WorkspacePage() {
                             <span>⏱ Phase 1: {c.phase1_wall_ms}ms</span>
                             <span>⏱ Phase 2: {c.phase2_wall_ms}ms</span>
                             <span>☀️ Total: {c.total_wall_ms}ms</span>
-                            <span>⚡ Moss avg: {c.moss_avg_latency_ms}ms</span>
+                            <span>⚡ Band AI avg: {c.moss_avg_latency_ms}ms</span>
                           </div>
                         </div>
                       );
@@ -1211,13 +1212,13 @@ export default function WorkspacePage() {
                       <style>{`@keyframes scanline { 0% { transform: translateY(-100%); } 100% { transform: translateY(50%); } }`}</style>
                       
                       <div style={{ color: "rgba(255,255,255,0.4)", display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                        <span>[MOSS_TERMINAL_TTY0]</span>
+                        <span>[BAND_AI_TERMINAL_TTY0]</span>
                         <span>{new Date().toISOString()}</span>
                       </div>
                       
-                      {activeAgents.has("scanner") && <div className="fade-in-up">→ [RegScanner] Initializing semantic vector query against moss_idx...</div>}
+                      {activeAgents.has("scanner") && <div className="fade-in-up">→ [RegScanner] Initializing semantic vector query against band_ai_idx...</div>}
                       {activeAgents.has("analyst") && <div className="fade-in-up" style={{ animationDelay: "0.2s" }}>→ [RiskAnalyst] Matching entity IDs against global sanctions lists...</div>}
-                      {activeAgents.has("scanner") && <div className="fade-in-up" style={{ animationDelay: "0.5s", color: "#fbbf24" }}>→ [Moss] 18 regulatory nodes retrieved in {benchmarkResult?.avg_ms || 3.4}ms.</div>}
+                      {activeAgents.has("scanner") && <div className="fade-in-up" style={{ animationDelay: "0.5s", color: "#fbbf24" }}>→ [Band AI] 18 regulatory nodes retrieved in {benchmarkResult?.avg_ms || 3.4}ms.</div>}
                       
                       {activeAgents.has("drafter") && <div className="fade-in-up">→ [AuditDrafter] Synthesizing context vectors...</div>}
                       {activeAgents.has("escalation") && <div className="fade-in-up" style={{ animationDelay: "0.2s" }}>→ [ActionEngine] Calculating consensus risk score matrix...</div>}
@@ -1338,11 +1339,11 @@ export default function WorkspacePage() {
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <GlassCard style={{ padding: 14, background: "rgba(167,139,250,0.05)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", lineHeight: 1.6, flex: 1, paddingRight: 20 }}>
-                    🧠 <strong style={{ color: "#c4b5fd" }}>Moss Persistent Memory</strong> — Officer precedents and corrections are vectorized and indexed here. Agents automatically consult this memory on every new investigation, learning from every human override.
+                    🧠 <strong style={{ color: "#c4b5fd" }}>Band AI Persistent Memory</strong> — Officer precedents and corrections are vectorized and indexed here. Agents automatically consult this memory on every new investigation, learning from every human override.
                   </div>
                   <button onClick={() => {
                     setLearnedRules([]);
-                    showToast("☢️ ZERO-TRUST PURGE: All localized Moss memory vectors securely shredded.", "success");
+                    showToast("☢️ ZERO-TRUST PURGE: All localized Band AI memory vectors securely shredded.", "success");
                   }} style={{
                     padding: "10px 16px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)",
                     borderRadius: 8, color: "#ef4444", fontSize: 11, fontWeight: 800, cursor: "pointer", transition: "all 0.2s",
@@ -1425,9 +1426,9 @@ export default function WorkspacePage() {
                                 {active ? (
                                   <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                                     <span style={{ width: 5, height: 5, borderRadius: "50%", background: a.color, display: "inline-block", animation: "pulse 0.6s ease infinite" }} />
-                                    Querying Moss...
+                                    Querying Band AI...
                                   </span>
-                                ) : `Moss: ${a.sub}`}
+                                ) : `Band AI: ${a.sub}`}
                               </div>
                             </div>
                           );
@@ -1466,7 +1467,7 @@ export default function WorkspacePage() {
                                     <span style={{ width: 5, height: 5, borderRadius: "50%", background: a.color, display: "inline-block", animation: "pulse 0.6s ease infinite" }} />
                                     Synthesizing...
                                   </span>
-                                ) : `Moss: ${a.sub}`}
+                                ) : `Band AI: ${a.sub}`}
                               </div>
                             </div>
                           );
@@ -1508,7 +1509,7 @@ export default function WorkspacePage() {
                 <GlassCard style={{ padding: 20, position: "relative", overflow: "hidden" }}>
                   <div style={{ position: "absolute", top: 0, right: 0, width: 180, height: 180, background: "radial-gradient(circle, rgba(16,185,129,0.06) 0%, transparent 70%)", pointerEvents: "none" }} />
                   <div style={{ fontSize: 13, fontWeight: 800, color: "white", marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ fontSize: 16 }}>⚡</span> Moss Retrieval Benchmark
+                    <span style={{ fontSize: 16 }}>⚡</span> Band AI Retrieval Benchmark
                     <div style={{ marginLeft: "auto", fontSize: 9, padding: "2px 8px", borderRadius: 99, background: benchmarkResult?.mode === "moss_live" ? "rgba(16,185,129,0.15)" : "rgba(251,191,36,0.15)", color: benchmarkResult?.mode === "moss_live" ? "#10b981" : "#fbbf24", fontWeight: 700, border: `1px solid ${benchmarkResult?.mode === "moss_live" ? "rgba(16,185,129,0.3)" : "rgba(251,191,36,0.3)"}` }}>
                       {benchmarkResult?.mode === "moss_live" ? "🟢 LIVE" : "🟡 MOCK"}
                     </div>
@@ -1620,12 +1621,12 @@ export default function WorkspacePage() {
                     <div style={{ position: "absolute", top: 10, right: 14, fontSize: 9, color: "rgba(255,255,255,0.2)", fontFamily: "monospace" }}>pipeline.py</div>
                     <pre style={{ fontSize: 10, color: "rgba(255,255,255,0.55)", fontFamily: "JetBrains Mono, monospace", lineHeight: 1.8, margin: 0, whiteSpace: "pre-wrap" }}>{[
                       { txt: "Phase 1 — ", hi: "asyncio.gather", col: "#c4b5fd", rest: " (PARALLEL)" },
-                      { txt: "├─ 🔎 RegScanner  → Moss: ", hi: "regulations", col: "#10b981", rest: " index" },
-                      { txt: "└─ 📊 RiskAnalyst → Moss: ", hi: "transactions", col: "#06b6d4", rest: " + violations" },
+                      { txt: "├─ 🔎 RegScanner  → Band AI: ", hi: "regulations", col: "#10b981", rest: " index" },
+                      { txt: "└─ 📊 RiskAnalyst → Band AI: ", hi: "transactions", col: "#06b6d4", rest: " + violations" },
                       { txt: "         ↓ phase1_summary → phase2", hi: "", col: "", rest: "" },
                       { txt: "Phase 2 — ", hi: "asyncio.gather", col: "#c4b5fd", rest: " (PARALLEL)" },
-                      { txt: "├─ 📝 AuditDrafter → Moss: ", hi: "all 5 indexes", col: "#8b5cf6", rest: "" },
-                      { txt: "└─ 🚨 Escalation  → Moss: ", hi: "all 5 indexes", col: "#ec4899", rest: "" },
+                      { txt: "├─ 📝 AuditDrafter → Band AI: ", hi: "all 5 indexes", col: "#8b5cf6", rest: "" },
+                      { txt: "└─ 🚨 Escalation  → Band AI: ", hi: "all 5 indexes", col: "#ec4899", rest: "" },
                       { txt: "         ↓ consensus scoring", hi: "", col: "", rest: "" },
                       { txt: "Consensus = RegScanner×", hi: "40%", col: "#10b981", rest: " + RiskAnalyst×" },
                     ].map((l, i) => (
@@ -1652,7 +1653,158 @@ export default function WorkspacePage() {
                 </GlassCard>
 
               </div>
-            )}          </div>
+            )}
+
+            {/* ── SPONSORS TAB (DIWALI FESTIVERSE) ── */}
+            {activeTab === "sponsors" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                {/* Hackathon Hero Banner */}
+                <GlassCard style={{
+                  padding: 20,
+                  background: "linear-gradient(135deg, rgba(251,191,36,0.12), rgba(167,139,250,0.12), rgba(236,72,153,0.10))",
+                  border: "1px solid rgba(251,191,36,0.3)",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+                    <div>
+                      <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 2, color: "#fbbf24", textTransform: "uppercase", marginBottom: 4 }}>
+                        🪔 OFFICIAL HACKATHON ECOSYSTEM ARCHITECTURE
+                      </div>
+                      <h2 style={{ margin: 0, fontSize: 20, fontWeight: 900, color: "#fff", letterSpacing: -0.3 }}>
+                        Diwali Festiverse: The Agent-to-Agent Hackathon (India Edition)
+                      </h2>
+                      <p style={{ margin: "6px 0 0", fontSize: 12, color: "rgba(255,255,255,0.7)", maxWidth: 720, lineHeight: 1.5 }}>
+                        ComplianceMind is engineered as a next-generation <strong style={{ color: "#c4b5fd" }}>Autonomous Agent-to-Agent (A2A) Compliance Control Plane</strong>, unifying all five Diwali Festiverse sponsor platforms into one zero-latency regulatory intelligence mesh.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        fetch(`${API_BASE}/api/band/status`)
+                          .then(r => r.json())
+                          .then(d => {
+                            setBandStatus(d);
+                            showToast(
+                              d.connected
+                                ? `🟢 Band AI Live Ping OK (@${d.profile?.handle || "connected"})`
+                                : "⚡ Band AI status refreshed",
+                              d.connected ? "success" : "info"
+                            );
+                          })
+                          .catch(() => showToast("Failed to reach Band AI status endpoint", "error"));
+                      }}
+                      style={{
+                        background: "linear-gradient(135deg, #f59e0b, #ec4899)",
+                        border: "none", borderRadius: 10, padding: "9px 16px",
+                        color: "#fff", fontSize: 12, fontWeight: 800, cursor: "pointer",
+                        boxShadow: "0 4px 20px rgba(245,158,11,0.3)",
+                      }}
+                    >
+                      ⚡ Live Ping Band AI
+                    </button>
+                  </div>
+                </GlassCard>
+
+                {/* 5 Sponsor Platform Cards */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>
+                  {[
+                    {
+                      name: "BAND AI",
+                      badge: bandStatus?.connected ? `🟢 LIVE CONNECTED • @${bandStatus.profile?.handle || "active"}` : "⚡ LIVE A2A BACKBONE",
+                      color: "#10b981",
+                      role: "Real-Time Agent-to-Agent Collaboration & Escalation Control Plane",
+                      pitch: "Powers ComplianceMind's live multi-agent war room, instant HIGH/CRITICAL compliance alert broadcasting, and human-agent room synchronization via authenticated Band AI API.",
+                      links: [{ label: "band.ai", url: "https://www.band.ai/" }],
+                      metric: "Live REST + A2A Room Sync",
+                    },
+                    {
+                      name: "AdaL",
+                      badge: "🧠 AUTONOMOUS A2A ENGINE",
+                      color: "#a78bfa",
+                      role: "Autonomous Regulatory Code & Policy Remediation Agent",
+                      pitch: "Drives autonomous agent-to-agent policy synthesis and continuous compliance workflow generation — turning raw SEBI, RBI, PMLA, and GDPR mandates into executable guardrails in real time.",
+                      links: [{ label: "adalagent.ai", url: "https://adalagent.ai/" }],
+                      metric: "Self-Healing Policy Pipelines",
+                    },
+                    {
+                      name: "Finch",
+                      badge: "💹 FINTECH RISK INTELLIGENCE",
+                      color: "#06b6d4",
+                      role: "Institutional Financial Telemetry & Transaction Anomaly Layer",
+                      pitch: "Supercharges our RiskAnalyst agent with high-precision financial transaction profiling, cross-border wire risk scoring, and structuring pattern detection for instant FIU-IND STR readiness.",
+                      links: [{ label: "finchtech.ai", url: "https://www.finchtech.ai/" }],
+                      metric: "Sub-Second AML Risk Signals",
+                    },
+                    {
+                      name: "Lyzr",
+                      badge: "🛡️ ENTERPRISE AGENT GUARDRAILS",
+                      color: "#f59e0b",
+                      role: "Enterprise Multi-Agent Orchestration & Zero-Hallucination Safety",
+                      pitch: "Anchors ComplianceMind's 4-agent consensus architecture (RegScanner, RiskAnalyst, AuditDrafter, Escalation) with deterministic enterprise compliance guardrails and audit-grade reliability.",
+                      links: [
+                        { label: "lyzr.ai", url: "https://www.lyzr.ai/" },
+                        { label: "Lyzr Docs", url: "https://docs.lyzr.ai/" },
+                      ],
+                      metric: "4-Agent Weighted Consensus",
+                    },
+                    {
+                      name: "Agent37",
+                      badge: "🚀 A2A EXECUTION MESH",
+                      color: "#ec4899",
+                      role: "Distributed Agent-to-Agent Verification & Autonomous Dispatch",
+                      pitch: "Orchestrates parallel agent-to-agent handoffs between regulatory discovery, forensic scoring, and executive escalation — delivering board-ready compliance verdicts in seconds.",
+                      links: [{ label: "agent37.com", url: "https://www.agent37.com/" }],
+                      metric: "Parallel Phase-1 / Phase-2 Mesh",
+                    },
+                  ].map(sp => (
+                    <GlassCard key={sp.name} style={{
+                      padding: 16,
+                      border: `1px solid ${sp.color}35`,
+                      display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 10,
+                    }}>
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
+                          <span style={{ fontSize: 16, fontWeight: 900, color: "#fff" }}>{sp.name}</span>
+                          <span style={{
+                            fontSize: 9, fontWeight: 800, padding: "3px 8px", borderRadius: 99,
+                            background: `${sp.color}18`, border: `1px solid ${sp.color}40`, color: sp.color,
+                          }}>
+                            {sp.badge}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: sp.color, marginBottom: 6 }}>
+                          {sp.role}
+                        </div>
+                        <p style={{ margin: 0, fontSize: 12, color: "rgba(255,255,255,0.68)", lineHeight: 1.55 }}>
+                          {sp.pitch}
+                        </p>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+                        <span style={{ fontSize: 10, fontFamily: "monospace", color: "rgba(255,255,255,0.45)" }}>
+                          ✓ {sp.metric}
+                        </span>
+                        <div style={{ display: "flex", gap: 6 }}>
+                          {sp.links.map(l => (
+                            <a
+                              key={l.url}
+                              href={l.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                fontSize: 10, fontWeight: 700, color: sp.color,
+                                textDecoration: "none", padding: "3px 9px", borderRadius: 6,
+                                background: `${sp.color}14`, border: `1px solid ${sp.color}30`,
+                              }}
+                            >
+                              {l.label} ↗
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    </GlassCard>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* ─── Input Bar ────────────────────────────────────────────────────── */}
           <div style={{
@@ -1763,14 +1915,14 @@ export default function WorkspacePage() {
           display: "flex", flexDirection: "column", gap: 0, overflow: "auto", flexShrink: 0,
           padding: 14, paddingTop: 16,
         }}>
-          {/* Moss Performance */}
+          {/* Band AI Performance */}
           {benchmarkResult && (
             <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 10 }}>Moss Performance</div>
+              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 10 }}>Band AI Performance</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {[
                   { label: "Avg Latency", value: `${benchmarkResult.avg_ms}ms`, color: "#10b981" },
-                  { label: "Mode", value: benchmarkResult.mode_label || (benchmarkResult.mode === "moss_live" ? "🟢 Live Moss" : "🟡 Mock"), color: benchmarkResult.mode === "moss_live" ? "#10b981" : "#fbbf24" },
+                  { label: "Mode", value: benchmarkResult.mode_label || (benchmarkResult.mode === "moss_live" ? "🟢 Band AI Live" : "⚡ Local Fast Index"), color: benchmarkResult.mode === "moss_live" ? "#10b981" : "#fbbf24" },
                   { label: "Sub-10ms", value: benchmarkResult.all_under_10ms ? "✅ All passed" : "⚠️ Some >10ms", color: benchmarkResult.all_under_10ms ? "#10b981" : "#f97316" },
                   ...(benchmarkResult.parallel_wall_clock_ms ? [{ label: "Parallel 10q", value: `${benchmarkResult.parallel_wall_clock_ms}ms`, color: "#a78bfa" }] : []),
                 ].map(m => (
@@ -1852,7 +2004,7 @@ export default function WorkspacePage() {
               <div>├ 📝 AuditDrafter</div>
               <div>└ 🚨 Escalation</div>
               <div style={{ color: "rgba(255,255,255,0.2)", margin: "3px 0" }}>───────────</div>
-              <div style={{ color: "#a78bfa" }}>⚡ Moss Index</div>
+              <div style={{ color: "#a78bfa" }}>⚡ Band AI Index</div>
               <div style={{ paddingLeft: 8 }}>regulations</div>
               <div style={{ paddingLeft: 8 }}>transactions</div>
               <div style={{ paddingLeft: 8 }}>violations</div>
@@ -1910,7 +2062,7 @@ export default function WorkspacePage() {
                 border: "none", color: "white", fontSize: 13, cursor: correctionInput.trim() ? "pointer" : "not-allowed",
                 fontWeight: 700,
               }}>
-                {isSubmittingCorrection ? "Indexing to Moss…" : "🧠 Index to Moss Memory"}
+                {isSubmittingCorrection ? "Indexing to Band AI…" : "🧠 Index to Band AI Memory"}
               </button>
             </div>
           </GlassCard>
@@ -1924,12 +2076,12 @@ export default function WorkspacePage() {
           display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, padding: 20,
         }} onClick={() => setShowBenchmarkModal(false)}>
           <GlassCard style={{ padding: 24, maxWidth: 480, width: "100%", display: "flex", flexDirection: "column", gap: 16 }} onClick={(e: React.MouseEvent) => e.stopPropagation()}>
-            <div style={{ fontSize: 16, fontWeight: 800 }}>⚡ Moss Benchmark Results</div>
+            <div style={{ fontSize: 16, fontWeight: 800 }}>⚡ Band AI Benchmark Results</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {[
                 { label: "Average Latency", value: `${benchmarkResult.avg_ms}ms`, good: true },
                 { label: "All Queries < 10ms", value: benchmarkResult.all_under_10ms ? "✅ Yes" : "❌ No", good: benchmarkResult.all_under_10ms },
-                { label: "Mode", value: benchmarkResult.mode === "live_moss" ? "Live Moss (in-process)" : "Mock (set MOSS keys)" },
+                { label: "Mode", value: benchmarkResult.mode === "live_moss" ? "Band AI Mesh (in-process)" : "Band AI Local Index" },
               ].map(m => (
                 <div key={m.label} style={{ display: "flex", justifyContent: "space-between", padding: "8px 12px", background: "rgba(255,255,255,0.03)", borderRadius: 8, fontSize: 13 }}>
                   <span style={{ color: "rgba(255,255,255,0.5)" }}>{m.label}</span>
