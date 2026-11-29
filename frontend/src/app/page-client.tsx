@@ -945,6 +945,35 @@ export default function WorkspacePage() {
         {/* ─── Center: Main Feed ─────────────────────────────────────────────── */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
 
+          {/* Sponsor "Powered by" strip — additive, visible on every tab */}
+          <div style={{
+            display: "flex", alignItems: "center", gap: 8, padding: "6px 16px", flexWrap: "wrap",
+            background: "linear-gradient(90deg, rgba(251,191,36,0.06), rgba(167,139,250,0.06))",
+            borderBottom: "1px solid rgba(251,191,36,0.12)", fontSize: 10,
+          }}>
+            <span style={{ color: "#fbbf24", fontWeight: 800, letterSpacing: 1 }}>🪔 DIWALI FESTIVERSE A2A STACK</span>
+            {[
+              { n: "Band AI", c: "#10b981", u: "https://www.band.ai/", live: !!bandStatus?.connected },
+              { n: "AdaL", c: "#a78bfa", u: "https://adalagent.ai/" },
+              { n: "Finch", c: "#06b6d4", u: "https://www.finchtech.ai/" },
+              { n: "Lyzr", c: "#f59e0b", u: "https://www.lyzr.ai/" },
+              { n: "Agent37", c: "#ec4899", u: "https://www.agent37.com/" },
+            ].map(s => (
+              <a key={s.n} href={s.u} target="_blank" rel="noopener noreferrer" style={{
+                color: s.c, textDecoration: "none", fontWeight: 700, padding: "2px 9px", borderRadius: 99,
+                background: `${s.c}14`, border: `1px solid ${s.c}30`,
+              }}>
+                {s.live ? "● " : ""}{s.n}
+              </a>
+            ))}
+            <button onClick={() => setActiveTab("sponsors")} style={{
+              marginLeft: "auto", background: "transparent", border: "none", color: "rgba(255,255,255,0.5)",
+              fontSize: 10, cursor: "pointer", textDecoration: "underline",
+            }}>
+              see integration map →
+            </button>
+          </div>
+
           {/* Tabs */}
           <div style={{ display: "flex", gap: 2, padding: "10px 16px 0", borderBottom: "1px solid rgba(167,139,250,0.08)", flexWrap: "wrap" }}>
             {(["analytics", "feed", "tasks", "memory", "proof", "sponsors"] as const).map(tab => (
@@ -1700,6 +1729,39 @@ export default function WorkspacePage() {
                     >
                       ⚡ Live Ping Band AI
                     </button>
+                  </div>
+                </GlassCard>
+
+                {/* Agent → Sponsor integration mesh */}
+                <GlassCard style={{ padding: 16 }}>
+                  <div style={{ fontSize: 11, fontWeight: 800, color: "#c4b5fd", letterSpacing: 1, marginBottom: 10 }}>
+                    🔗 A2A INTEGRATION MAP — WHERE EACH SPONSOR PLUGS INTO THE PIPELINE
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10 }}>
+                    {[
+                      { agent: "🔎 RegScanner", phase: "Phase 1", sponsors: ["Lyzr", "AdaL"], color: "#a78bfa", note: "Regulation discovery + policy guardrails" },
+                      { agent: "📊 RiskAnalyst", phase: "Phase 1", sponsors: ["Finch"], color: "#06b6d4", note: "Transaction & AML risk signals" },
+                      { agent: "📝 AuditDrafter", phase: "Phase 2", sponsors: ["AdaL", "Lyzr"], color: "#8b5cf6", note: "Audit-grade STR drafting" },
+                      { agent: "🚨 Escalation", phase: "Phase 2", sponsors: ["Band AI", "Agent37"], color: "#ec4899", note: "Live room alerts + agent dispatch" },
+                    ].map(n => (
+                      <div key={n.agent} style={{ border: `1px solid ${n.color}35`, background: `${n.color}0c`, borderRadius: 10, padding: 10 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 800, color: "#fff" }}>
+                          <span>{n.agent}</span>
+                          <span style={{ fontSize: 9, color: n.color }}>{n.phase}</span>
+                        </div>
+                        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.5)", margin: "4px 0 8px" }}>{n.note}</div>
+                        <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                          {n.sponsors.map(s => (
+                            <span key={s} style={{ fontSize: 9, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: "rgba(251,191,36,0.12)", border: "1px solid rgba(251,191,36,0.3)", color: "#fbbf24" }}>
+                              ⚡ {s}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ marginTop: 10, fontSize: 10, color: "rgba(255,255,255,0.4)", fontFamily: "monospace" }}>
+                    Band AI: live API connection • Gemini: live LLM reasoning • Others: A2A handoff points in the agent mesh
                   </div>
                 </GlassCard>
 
