@@ -16,12 +16,8 @@ from dataclasses import dataclass, field
 
 from app.core.config import settings
 
-try:
-    from moss import MossClient, QueryOptions, DocumentInfo
-    MOSS_AVAILABLE = True
-except ImportError:
-    MOSS_AVAILABLE = False
-    DocumentInfo = None
+MOSS_AVAILABLE = False
+DocumentInfo = None
 
 
 @dataclass

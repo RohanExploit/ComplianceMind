@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from app.core.config import settings
 from app.core.moss_service import moss_service
+from app.core.band_service import band_service
 from app.agents.orchestrator import orchestrator
 from app.api.analytics import router as analytics_router
 
@@ -182,6 +183,7 @@ SEED_TRANSACTIONS = [
 @app.on_event("startup")
 async def startup():
     await moss_service.initialize()
+    await band_service.initialize()
 
     # Seed regulations
     for text, meta in SEED_REGULATIONS:
@@ -195,7 +197,7 @@ async def startup():
             settings.transactions_index, text, meta, workspace_id="default"
         )
 
-    print("[READY] ComplianceMind v2.0 backend ready — TOP 10 Moss Hackathon Build")
+    print("[READY] ComplianceMind v2.0 backend ready (Gemini + Band AI)")
     print(f"[SEED] {len(SEED_REGULATIONS)} regulations + {len(SEED_TRANSACTIONS)} transactions loaded")
 
     # Start telemetry broadcast loop
@@ -209,7 +211,7 @@ async def telemetry_loop():
                 if workspace_state.get_presence(workspace_id):
                     cpu = psutil.cpu_percent()
                     mem = psutil.virtual_memory().percent
-                    # Get average latency from moss
+                    # Get average latency from local retrieval store
                     moss_samples = moss_service._latency_samples[-20:]
                     avg_latency = round(sum(moss_samples) / len(moss_samples), 2) if moss_samples else 0
                     
@@ -261,15 +263,45 @@ async def root():
 @app.get("/api/health")
 async def health():
     stats = await moss_service.get_index_stats()
+    band_status = await band_service.get_status()
     return {
         "status": "ok",
         "service": "ComplianceMind",
         "version": "2.0.0",
-        "build": "TOP10-MOSS-HACKATHON",
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "moss_mode": "live" if moss_service._indexes_loaded else "mock",
+        "integrations": {
+            "gemini": {
+                "configured": bool(settings.llm_api_key),
+                "model": settings.llm_model,
+            },
+            "band_ai": {
+                "configured": band_status["configured"],
+                "connected": band_status["connected"],
+                "handle": (band_status.get("profile") or {}).get("handle"),
+            },
+        },
+        "retrieval_mode": "local_index",
         "index_stats": stats,
     }
+
+
+class BandRoomCreate(BaseModel):
+    title: str = "ComplianceMind Room"
+
+
+@app.get("/api/band/status")
+async def band_status():
+    return await band_service.get_status()
+
+
+@app.get("/api/band/rooms")
+async def band_list_rooms():
+    return await band_service.list_rooms()
+
+
+@app.post("/api/band/rooms")
+async def band_create_room(req: BandRoomCreate):
+    return await band_service.create_room(req.title)
 
 
 @app.get("/api/workspace/{workspace_id}")
@@ -373,6 +405,16 @@ async def flag_event(req: FlagRequest):
         print("[FLAG ERROR]", tb)
         from fastapi.responses import JSONResponse
         return JSONResponse(status_code=500, content={"error": str(e), "traceback": tb})
+
+    if results.risk_level in ("HIGH", "CRITICAL") and band_service.is_configured:
+        asyncio.create_task(
+            band_service.broadcast_compliance_alert(
+                task_id=task_id,
+                risk_level=results.risk_level,
+                risk_score=results.risk_score,
+                summary=req.description,
+            )
+        )
 
     return {
         "task_id": task_id,

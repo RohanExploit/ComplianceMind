@@ -200,8 +200,8 @@ class BaseComplianceAgent:
                 client = AsyncOpenAI(
                     api_key=settings.llm_api_key,
                     base_url=settings.llm_base_url,
-                    timeout=5.0,   # FIX: 5s timeout (was 7s) — consistent with <3s pipeline claim
-                    max_retries=0,
+                    timeout=12.0,
+                    max_retries=1,
                 )
                 response = await client.chat.completions.create(
                     model=settings.llm_model,
@@ -215,7 +215,7 @@ class BaseComplianceAgent:
                 if content and len(content.strip()) > 10:
                     return content
             except Exception as e:
-                print(f"[{self.name}] LLM call failed ({type(e).__name__}), using deterministic Moss synthesis")
+                print(f"[{self.name}] Gemini LLM call failed ({type(e).__name__}: {e}), using deterministic synthesis")
 
         return self._synthesize_fallback(query, context or [], extra_context=extra_context)
 
