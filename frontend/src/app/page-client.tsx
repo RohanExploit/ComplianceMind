@@ -60,7 +60,10 @@ type FeedItem =
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://compliancemind-backend.onrender.com";
+const _envApi = process.env.NEXT_PUBLIC_API_URL;
+const API_BASE = (_envApi && !_envApi.includes("ngrok"))
+  ? _envApi
+  : "https://compliancemind-backend.onrender.com";
 
 const AGENT_CONFIG: Record<string, { color: string; icon: string; label: string; phase: number }> = {
   scanner:   { color: "#a78bfa", icon: "🔎", label: "Reg Scanner",   phase: 1 },
